@@ -73,9 +73,18 @@ async function execCommandsInATask(
     // (MSYS), a command such as 'cmd.exe /c <batchFile>' fails because the
     // '/c' flag is converted to the path 'C:/' and the backslashes in the
     // batch file path are mangled.
+    //
+    // We also set cwd explicitly. When a ShellExecution has options but no
+    // cwd, VS Code resolves '${workspaceFolder}' as the cwd and fails if no
+    // folder is open. Without options (as on macOS and Linux), VS Code
+    // tolerates a missing workspace folder and uses the user's home dir.
+    // We use the same fallback here. The task commands chdir to their
+    // target dir as needed.
+    const taskCwd = utils.getWorkspaceInfo().wsDirPath || utils.userHomeDir();
     taskExecution = new vscode.ShellExecution(shellSafe(batchFile), {
       executable: "cmd.exe",
       shellArgs: ["/d", "/c"],
+      cwd: taskCwd,
     });
     // Construct the task batch file task.cmd.
     const cmdsLines = taskCmds.flatMap((cmd) => [
